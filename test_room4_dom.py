@@ -196,7 +196,7 @@ def test_magnifying_glass_does_not_use_a_step(room, player, monkeypatch, capsys)
     play(room, player, monkeypatch, commands)
     assert room.walls_cleared == 1
     assert player.health == 100
-    assert "flamingo-esque" in capsys.readouterr().out
+    assert "some kind of bird" in capsys.readouterr().out
 
 
 def test_magnifying_glass_outside_round(capsys):
@@ -208,7 +208,7 @@ def test_magnifying_glass_outside_round(capsys):
 def test_magnifying_glass_clue_per_wall(capsys):
     glass = MagnifyingGlass("magnifying glass", "desc", True, 1, True)
     glass.use()
-    assert "hourglass" in capsys.readouterr().out
+    assert "check the time" in capsys.readouterr().out
 
 
 def test_look_item_in_room(room, player, monkeypatch, capsys):
