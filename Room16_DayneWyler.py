@@ -336,7 +336,7 @@ class Room:
             )
         else:
             cleaned_target = target.replace("stone", "").replace("rock", "").strip()
-            grabbable_items = [obj for obj in self.objects if obj.visible]
+            grabbable_items: list[Object] = [obj for obj in self.objects if obj.visible]
 
             grabbable_items.extend(item for item in player.inventory if isinstance(item, Object))
             match = next((obj for obj in grabbable_items if obj.name.lower() == cleaned_target), None)
