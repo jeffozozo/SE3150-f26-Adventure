@@ -503,6 +503,6 @@ class Room:
         print(route_stories[direction])
         if direction == "east":
             player.health = 0
-            player.condition.append("stuck in the bottom of a hole.")
-            return "west"
+            player.condition.append("Stuck in the bottom of a hole")
+            return "quit"
         return direction

@@ -214,8 +214,8 @@ def describe_room_16():
             [
                 (["slide iron 1"], "ride plain cart", "north"),
                 (["slide iron 1"], "board basic minecart", "north"),
-                (["slide iron 2"], "ride heavily damaged cart", "west"),
-                (["slide iron 2"], "ride damaged", "west"),
+                (["slide iron 2"], "ride heavily damaged cart", "quit"),
+                (["slide iron 2"], "ride damaged", "quit"),
             ],
         )
         def it_rides_unlocked_direct_carts(room, player, feed_inputs, setup_cmds, ride_cmd, expected_direction):
@@ -249,10 +249,10 @@ def describe_room_16():
             feed_inputs("slide iron 2", "ride damaged")
             result = room.enter(player)
 
-            assert result == "west"
+            assert result == "quit"
             assert player.health == 0
             assert player.is_alive() == False
-            assert "stuck in the bottom of a hole." in player.condition
+            assert "Stuck in the bottom of a hole" in player.condition
 
         def it_boards_the_unlocked_cart_when_no_target_is_given(room, player, feed_inputs):
             feed_inputs("slide iron 1", "ride")
