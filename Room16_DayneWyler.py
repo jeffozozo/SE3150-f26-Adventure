@@ -504,4 +504,5 @@ class Room:
         if direction == "east":
             player.health = 0
             player.condition.append("stuck in the bottom of a hole.")
+            return "west"
         return direction

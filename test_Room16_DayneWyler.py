@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock
-from Room16_DayneWyler import Room, Object, ThrowingStone
+from Room16_DayneWyler import Room, Object, ThrowingStone, Player
 
 
 def describe_room_16():
@@ -10,12 +10,10 @@ def describe_room_16():
 
     @pytest.fixture
     def player():
-        mock_player = MagicMock()
-        mock_player.health = 100
-        mock_player.score = 0
-        mock_player.condition = []
-        mock_player.inventory = []
-        return mock_player
+        real_player = Player(name="Test", health=100, condition="healthy", current_room=16)
+        real_player.show_inventory = MagicMock()
+        real_player.print_stats = MagicMock()
+        return real_player
 
     @pytest.fixture
     def feed_inputs(monkeypatch):
@@ -216,8 +214,8 @@ def describe_room_16():
             [
                 (["slide iron 1"], "ride plain cart", "north"),
                 (["slide iron 1"], "board basic minecart", "north"),
-                (["slide iron 2"], "ride heavily damaged cart", "east"),
-                (["slide iron 2"], "ride damaged", "east"),
+                (["slide iron 2"], "ride heavily damaged cart", "west"),
+                (["slide iron 2"], "ride damaged", "west"),
             ],
         )
         def it_rides_unlocked_direct_carts(room, player, feed_inputs, setup_cmds, ride_cmd, expected_direction):
@@ -251,8 +249,9 @@ def describe_room_16():
             feed_inputs("slide iron 2", "ride damaged")
             result = room.enter(player)
 
-            assert result == "east"
+            assert result == "west"
             assert player.health == 0
+            assert player.is_alive() == False
             assert "stuck in the bottom of a hole." in player.condition
 
         def it_boards_the_unlocked_cart_when_no_target_is_given(room, player, feed_inputs):
@@ -363,3 +362,116 @@ def describe_room_16():
 
             assert result == "quit"
             player.print_stats.assert_called_once()
+
+    def describe_throwing_stone_unit_behavior():
+        def it_reports_already_thrown_and_formats_as_name(capsys):
+            stone = ThrowingStone("flint", "desc", True, state="thrown")
+            assert str(stone) == "flint"
+            stone.use()
+            assert "You already threw the flint." in capsys.readouterr().out
+
+    def describe_switchboard_edge_cases():
+        def it_moves_an_artifact_from_one_slot_to_another(room, player, feed_inputs):
+            feed_inputs("slide iron 1", "slide iron 2", "quit", "y")
+            room.enter(player)
+
+            assert room.slots == [room.empty, "[ iron ]", room.empty]
+            assert "[ iron ]" not in room.trough
+            assert room.get_unlocked_cart() == "heavily damaged"
+
+        def it_unlocks_heavily_damaged_when_multiple_slots_are_filled(room, player, feed_inputs):
+            feed_inputs("slide iron 1", "slide moss 2", "quit", "y")
+            room.enter(player)
+
+            assert room.get_unlocked_cart() == "heavily damaged"
+
+        def it_supports_shorthand_and_filler_words_for_slide(room, player, feed_inputs):
+            feed_inputs("place g into slot 3", "quit", "y")
+            room.enter(player)
+
+            assert room.slots == [room.empty, room.empty, "[ gold ]"]
+            assert room.get_unlocked_cart() == "gilded"
+
+        @pytest.mark.parametrize(
+            "bad_cmd, expected_msg",
+            [
+                ("slide gold", "Specify an artifact and a slot number"),
+                ("slide copper 1", "Invalid artifact."),
+                ("slide gold 4", "Invalid slot."),
+                ("remove 4", "Specify which slot to clear"),
+                ("remove 1", "Slot 1 is already empty."),
+            ],
+        )
+        def it_handles_invalid_slide_and_remove_inputs(room, player, feed_inputs, capsys, bad_cmd, expected_msg):
+            feed_inputs(bad_cmd, "quit", "y")
+            room.enter(player)
+
+            assert expected_msg in capsys.readouterr().out
+
+        def it_removes_via_remove_and_pull_commands(room, player, feed_inputs):
+            feed_inputs("slide moss 2", "pull 2", "quit", "y")
+            room.enter(player)
+
+            assert room.slots == [room.empty, room.empty, room.empty]
+            assert "[ moss ]" in room.trough
+
+    def describe_lever_and_riding_edge_cases():
+        def it_loops_back_when_throwing_early_without_a_stone(room, player, feed_inputs, capsys):
+            feed_inputs("slide gold 3", "ride gilded", "throw", "quit", "y")
+            result = room.enter(player)
+
+            output = capsys.readouterr().out
+            assert "don't have any stones to throw" in output
+            assert player.score == 0
+            assert result == "quit"
+
+        def it_reprompts_on_invalid_lever_action_and_accepts_shorthand(room, player, feed_inputs, capsys):
+            feed_inputs("take flint", "slide gold 3", "ride gilded", "jump", "h", "t")
+            result = room.enter(player)
+
+            output = capsys.readouterr().out
+            assert "Quick! Type 'hold' or 'throw'!" in output
+            assert result == "west"
+            assert player.score == 25
+
+        def it_ignores_non_stone_items_in_inventory_when_throwing(room, player, feed_inputs, capsys):
+            lantern = Object("lantern", "An old brass lantern", True, None, True)
+            player.inventory.append(lantern)
+
+            feed_inputs("slide gold 3", "ride gilded", "hold", "throw", "quit", "y")
+            result = room.enter(player)
+
+            output = capsys.readouterr().out
+            assert "no stones to throw" in output
+            assert player.inventory == [lantern]
+            assert result == "quit"
+
+        def it_blocks_riding_a_different_locked_cart(room, player, feed_inputs, capsys):
+            feed_inputs("slide iron 1", "ride gilded", "quit", "y")
+            room.enter(player)
+
+            assert "A heavy iron clamp locks it to the track." in capsys.readouterr().out
+
+    def describe_look_and_utility_edge_cases():
+        def it_reports_empty_floor_and_unlocked_cart_state(room, player, feed_inputs, capsys):
+            feed_inputs("take all", "look stones", "slide iron 1", "look plain cart", "quit", "y")
+            room.enter(player)
+
+            output = capsys.readouterr().out
+            assert "The pile of loose stones on the floor is empty." in output
+            assert "It is currently UNLOCKED." in output
+
+        @pytest.mark.parametrize(
+            "command, expected_text",
+            [
+                ("help", "Commands:"),
+                ("?", "Commands:"),
+                ("hint", "Slot 1 points North"),
+                ("dance", "Command unavailable."),
+            ],
+        )
+        def it_handles_help_hint_and_unknown_commands(room, player, feed_inputs, capsys, command, expected_text):
+            feed_inputs("", command, "quit", "y")
+            room.enter(player)
+
+            assert expected_text in capsys.readouterr().out
