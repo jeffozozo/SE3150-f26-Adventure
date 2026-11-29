@@ -47,6 +47,8 @@ class Room:
         self.slots = [self.empty, self.empty, self.empty]
         self.trough = ["[ gold ]", "[ moss ]", "[ iron ]"]
 
+        self.levers_switched = {"south": False, "west": False}
+
     def get_unlocked_cart(self):
         if self.slots == ["[ iron ]", self.empty, self.empty]:
             return "plain"
@@ -218,6 +220,9 @@ class Room:
             print(f"You don't see '{target}' here. Available stones: {available_names}")
 
     def handle_drop(self, item_name, player):
+        if item_name == "":
+            print(f"Drop what?")
+            return
         item = self.get_item_from_inventory(item_name, player)
         if item is None:
             print(f"You don't have the {item_name}.")
@@ -476,10 +481,17 @@ class Room:
         }
         direction = cart_routes[normalized_cart]
 
-        if direction in ["south", "west"]:
-            escaped_loop = self.ride_lever_sequence(player)
-            if not escaped_loop:
-                return None
+        if direction in self.levers_switched:
+            if not self.levers_switched[direction]:
+                escaped_loop = self.ride_lever_sequence(player)
+                if not escaped_loop:
+                    return None
+                self.levers_switched[direction] = True
+            else:
+                print(
+                    "\nThe cart rattles forward and picks up speed! "
+                    "The track-switch lever is already flipped, so you shoot straight past the loop."
+                )
 
         route_stories = {
             "north": (
