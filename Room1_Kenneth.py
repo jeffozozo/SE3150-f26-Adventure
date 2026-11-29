@@ -246,11 +246,11 @@ class Room:
             )
 
             fragile_hammer = FragileHammer(
-                "Hammer\r\n",
-                "A worn and fragile hammer, looks like it will only be \r\n"
+                "Hammer",
+                "A worn and fragile hammer, looks like it will be \r\n"
                 "useful once.\r\n",
                 True,
-                "working\r\n",
+                "working",
                 True
             )
 
