@@ -21,6 +21,12 @@ dragon-cache-0             1/1     Running   0
 moat-ingress-6b4-lp0w      1/1     Running   0
 All pods Running. Somehow."""
 
+SCENERY = {
+    "door": "A heavy iron door, cold to the touch. It leads west.",
+    "ladder": "A rusty ladder climbs up through a grate in the ceiling.",
+    "grate": "A rusty grate in the ceiling. The ladder leads up through it.",
+}
+
 
 class Bat(Object):
     def use(self):
@@ -152,13 +158,16 @@ class Room:
         if not target:
             self.describe_room()
             return
-        if target == "rack":
+        if target in ["rack", "pile", "hardware"]:
             self.look_rack()
+            return
+        if target in SCENERY:
+            print(SCENERY[target])
             return
 
         item = player.get_item(target) or self.find_in_room(target)
         if item is None:
-            print(f"You don't see a {target} here.")
+            print(f"There's no {target} here.")
             return
         print(item.description)
         if item.state is not None:
@@ -194,7 +203,7 @@ class Room:
             return
         item = player.get_item(name)
         if item is None:
-            print(f"You don't have a {name}.")
+            print(f"You don't have the {name}.")
             return
         player.inventory.remove(item)
         item.visible = True
@@ -208,7 +217,7 @@ class Room:
 
         item = player.get_item(name) or self.find_in_room(name)
         if item is None:
-            print(f"You don't have a {name} to use.")
+            print(f"You don't have the {name} to use.")
             return
         if name == "bat":
             if player.has_item("bat"):

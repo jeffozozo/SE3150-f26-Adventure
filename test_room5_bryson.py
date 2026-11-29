@@ -171,10 +171,18 @@ def describe_room5():
             assert "47/47 pods ready" in output
             assert "The laptop is dented." in output
 
-        def it_reveals_the_bat_when_looking_at_the_rack(room, player, capsys):
-            run(room, player, "look rack")
+        @pytest.mark.parametrize("target", ["rack", "pile", "hardware"])
+        def it_reveals_the_bat_when_looking_behind_the_rack(room, player, capsys, target):
+            run(room, player, f"look {target}")
             assert room.bat.visible
             assert "you spot a bat" in capsys.readouterr().out
+
+        @pytest.mark.parametrize("target", ["door", "ladder", "grate"])
+        def it_describes_the_scenery(room, player, capsys, target):
+            run(room, player, f"look {target}")
+            output = capsys.readouterr().out
+            assert target in output
+            assert "There's no" not in output
 
         def it_shows_items_in_the_inventory(room, player, capsys):
             player.inventory.append(Lamp("lamp", "A worn lamp.", True, "off", True))
@@ -190,7 +198,7 @@ def describe_room5():
 
         def it_treats_hidden_items_as_not_there(room, player, capsys):
             run(room, player, "look button")
-            assert "You don't see a button here." in capsys.readouterr().out
+            assert "There's no button here." in capsys.readouterr().out
 
     def describe_get():
 
@@ -240,7 +248,7 @@ def describe_room5():
 
         def it_reports_items_the_player_does_not_have(room, player, capsys):
             run(room, player, "drop sword")
-            assert "You don't have a sword." in capsys.readouterr().out
+            assert "You don't have the sword." in capsys.readouterr().out
 
         def it_asks_what_to_drop_with_no_target(room, player, capsys):
             run(room, player, "drop")
@@ -277,7 +285,7 @@ def describe_room5():
 
         def it_does_not_reveal_the_hidden_bat_when_used(room, player, capsys):
             run(room, player, "use bat")
-            assert "You don't have a bat to use." in capsys.readouterr().out
+            assert "You don't have the bat to use." in capsys.readouterr().out
             assert not room.bat.visible
 
         def it_only_hits_the_laptop(room, player, capsys):
@@ -383,7 +391,7 @@ def describe_room5():
 
         def it_reports_items_that_cannot_be_used(room, player, capsys):
             run(room, player, "use sword")
-            assert "You don't have a sword to use." in capsys.readouterr().out
+            assert "You don't have the sword to use." in capsys.readouterr().out
 
         def it_handles_unknown_commands(room, player, capsys):
             assert run(room, player, "dance") is None
