@@ -207,8 +207,8 @@ class Room:
             return
 
         # Match a specific stone name (e.g., "flint" or "flint stone")
-        cleaned = target.replace("stone", "").replace("rock", "").strip()
-        match = next((obj for obj in available if obj.name.lower() == cleaned), None)
+        cleaned_target = target.replace("stone", "").replace("rock", "").strip()
+        match = next((obj for obj in available if obj.name.lower() == cleaned_target), None)
         if match:
             self.objects.remove(match)
             player.inventory.append(match)
@@ -262,21 +262,21 @@ class Room:
             print("Invalid slot. Choose slot 1, 2, or 3.")
             return
 
-        idx = int(slot_input) - 1
+        index = int(slot_input) - 1
 
         if artifact in self.trough:
             self.trough.remove(artifact)
         elif artifact in self.slots:
             self.slots[self.slots.index(artifact)] = self.empty
 
-        displaced = self.slots[idx]
+        displaced = self.slots[index]
         if displaced != self.empty:
             self.trough.append(displaced)
             print(f"You slide the {displaced} artifact out of Slot {slot_input} and replace it with the {artifact} artifact.")
         else:
             print(f"You grind the {artifact} artifact into Slot {slot_input} with a heavy *CLUNK*.")
 
-        self.slots[idx] = artifact
+        self.slots[index] = artifact
 
         unlocked = self.get_unlocked_cart()
         if unlocked:
@@ -289,19 +289,19 @@ class Room:
     def handle_remove(self, target):
         slot_input = target.replace("slot", "").strip()
         if slot_input not in ["1", "2", "3"]:
-            print("Specify which slot to clear (1, 2, or 3). Example: 'remove 1'")
+            print("Specify which slot to clear (1, 2, or 3). Example: 'remove slot 1'")
             return
-        idx = int(slot_input) - 1
-        artifact = self.slots[idx]
+        index = int(slot_input) - 1
+        artifact = self.slots[index]
         if artifact == self.empty:
             print(f"Slot {slot_input} is already empty.")
             return
-        self.slots[idx] = self.empty
+        self.slots[index] = self.empty
         self.trough.append(artifact)
         print(f"You slide the {artifact} artifact out of Slot {slot_input} and back into the trough.")
         self.render_switchboard()
 
-    def handle_look(self, target, player=None):
+    def handle_look(self, target, player):
         if not target:
             self.describe_room()
             self.render_switchboard()
@@ -312,9 +312,9 @@ class Room:
                 "'ONE ARTIFACT ALIGNS ONE PATH. DO NOT PUT ANYTHING ELSE IN.'"
             )
         elif target in ["stones", "pile", "rocks", "floor", "ground"]:
-            visible_stones = [obj.name for obj in self.objects if obj.visible]
-            if visible_stones:
-                print(f"Scattered near the tracks are small stones: {', '.join(visible_stones)}.")
+            loose_stones = [obj.name for obj in self.objects if obj.visible]
+            if loose_stones:
+                print(f"Scattered near the tracks are small stones: {', '.join(loose_stones)}.")
             else:
                 print("The pile of loose stones on the floor is empty.")
         elif target in ["gilded cart", "gold cart", "gilded minecart", "gold minecart", "gilded"]:
@@ -335,16 +335,16 @@ class Room:
                 "Down the tunnels, you can just make out rusted switch levers mounted beside the rails."
             )
         else:
-            cleaned = target.replace("stone", "").replace("rock", "").strip()
-            candidates = [obj for obj in self.objects if obj.visible]
-            if player is not None:
-                candidates.extend(item for item in player.inventory if isinstance(item, Object))
-            match = next((obj for obj in candidates if obj.name.lower() == cleaned), None)
+            cleaned_target = target.replace("stone", "").replace("rock", "").strip()
+            grabbable_items = [obj for obj in self.objects if obj.visible]
+
+            grabbable_items.extend(item for item in player.inventory if isinstance(item, Object))
+            match = next((obj for obj in grabbable_items if obj.name.lower() == cleaned_target), None)
             if match:
                 match.print_description()
                 if match in self.objects:
                     print(f"The {match.name} is on the ground.")
-                elif player is not None and match in player.inventory:
+                elif match in player.inventory:
                     print(f"The {match.name} is in your inventory.")
             else:
                 print("Nothing to describe.")
@@ -386,7 +386,6 @@ class Room:
             "you spot a rusted track-switch lever set to loop you back to the junction."
         )
 
-        # Phase 1: Too far away — correct choice is 'hold'
         print("The lever is still a good distance down the track.")
         choice1 = self.prompt_hold_or_throw()
 
@@ -404,7 +403,6 @@ class Room:
                 )
             return False
 
-        # Phase 2: Right alongside the lever — correct choice is 'throw'
         print("\nYou hold steady as the cart hurtles closer... The lever is nearly alongside you!")
         choice2 = self.prompt_hold_or_throw()
 
@@ -440,12 +438,12 @@ class Room:
                 print("All four minecarts are locked to the tracks. Align the switchboard artifacts first.")
                 return None
         else:
-            words = target.split()
-            if words and words[0] in ["cart", "minecart"]:
-                words = words[1:]
-            if words and words[-1] in ["cart", "minecart"]:
-                words = words[:-1]
-            choice = " ".join(words).strip()
+            target_words = target.split()
+            if target_words and target_words[0] in ["cart", "minecart"]:
+                target_words = target_words[1:]
+            if target_words and target_words[-1] in ["cart", "minecart"]:
+                target_words = target_words[:-1]
+            choice = " ".join(target_words).strip()
 
             aliases = {
                 "plain": "plain",
