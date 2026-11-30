@@ -10,6 +10,7 @@ class LuckyCoin(Object):
             state="tarnished",
             visible=True,
         )
+        self.aliases = ("coin",)
 
     def use(self):
         print("You flip the lucky coin. The skull lands face up. The dealer grins.")
@@ -69,9 +70,10 @@ class Room:
                     "are open. You can take the lucky coin from the floor."
                 )
             elif command == "quit":
-                if input("Are you sure? (y/n) ").strip().lower() == "y":
+                if input("Are you sure? (y/n) ").strip().lower().startswith("y"):
                     player.print_stats()
                     return "quit"
+                print("You stay in The Last Hand.")
             else:
                 print("Command unavailable. Type 'help' for commands.")
 
@@ -94,9 +96,15 @@ class Room:
         for item in items:
             if item.name.lower() == name.lower():
                 return item
+        for item in items:
+            if name.lower() in getattr(item, "aliases", ()):
+                return item
         return None
 
     def look(self, target, player):
+        for prefix in ("at ", "the "):
+            if target.startswith(prefix):
+                target = target[len(prefix):]
         if not target:
             self.describe_room()
             return
@@ -182,6 +190,7 @@ class Room:
             "Commands:\n"
             "  go/move [direction] - leave north, east, or west (also n, e, w)\n"
             "  look [item/dealer] - examine something; look alone describes the room\n"
+            "  'coin' is a shortcut for 'lucky coin' in item commands\n"
             "  get/take [item] - collect an item\n"
             "  drop [item] - leave an inventory item on the floor\n"
             "  use [item] - use an item you carry\n"

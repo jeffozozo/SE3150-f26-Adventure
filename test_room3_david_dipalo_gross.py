@@ -66,6 +66,38 @@ class TestCasinoRoom(unittest.TestCase):
         )
         self.assertEqual(output.count("stamped with a grinning skull"), 2)
 
+    def test_look_accepts_at_and_the_before_dealer_or_item(self):
+        for target in ("at dealer", "the dealer", "at the dealer"):
+            with self.subTest(target=target):
+                _, output = self.run_commands(f"look {target}", "go north")
+                self.assertIn("The skeleton dealer taps", output)
+                self.assertNotIn("here to examine", output)
+        _, output = self.run_commands(
+            "look at the lucky coin", "take coin", "look at the coin", "go north"
+        )
+        self.assertEqual(output.count("stamped with a grinning skull"), 2)
+
+    def test_coin_alias_supports_look_take_use_drop_and_get(self):
+        coin = self.room.objects[0]
+        _, output = self.run_commands(
+            "look coin", "take coin", "get lucky coin", "look coin", "use coin",
+            "drop coin", "get coin", "go west"
+        )
+        self.assertEqual(output.count("stamped with a grinning skull"), 2)
+        self.assertIn("already have", output)
+        self.assertIn("You flip the lucky coin", output)
+        self.assertIn("You drop the lucky coin", output)
+        self.assertEqual(self.player.inventory, [coin])
+        self.assertEqual(self.room.objects, [])
+
+    def test_exact_item_name_takes_priority_over_coin_alias(self):
+        other_coin = Object("coin", "A silver coin.", True, "shiny", True)
+        self.room.objects.append(other_coin)
+        self.run_commands("take coin", "go north")
+        self.assertEqual(self.player.inventory, [other_coin])
+        self.assertEqual(len(self.room.objects), 1)
+        self.assertIsInstance(self.room.objects[0], LuckyCoin)
+
     def test_get_and_take_transfer_coin_without_duplicates(self):
         for command in ("get", "take"):
             with self.subTest(command=command):
@@ -190,7 +222,7 @@ class TestCasinoRoom(unittest.TestCase):
         self.assertIn("all exits", output)
 
     def test_confirming_quit_prints_stats_and_returns_quit(self):
-        for answer in ("y", " Y "):
+        for answer in ("y", " Y ", "yes", " YES ", "yep", "yesterday"):
             with self.subTest(answer=answer):
                 result, output = self.run_commands("quit", answer)
                 self.assertEqual(result, "quit")
@@ -198,11 +230,12 @@ class TestCasinoRoom(unittest.TestCase):
                 self.assertIn("Score: 0", output)
 
     def test_declining_or_invalid_quit_answer_continues_room(self):
-        for answer in ("n", "", "maybe", "yesterday"):
+        for answer in ("n", " NO ", "", "maybe"):
             with self.subTest(answer=answer):
                 result, output = self.run_commands("quit", answer, "go west")
                 self.assertEqual(result, "west")
                 self.assertNotIn("Score:", output)
+                self.assertIn("You stay in The Last Hand.", output)
 
     def test_blank_unknown_and_missing_argument_commands_are_safe(self):
         result, output = self.run_commands(
