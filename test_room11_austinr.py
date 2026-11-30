@@ -461,6 +461,14 @@ def test_hint_with_door_locked(room, player, monkeypatch, capsys):
     assert "riddle" in capsys.readouterr().out
 
 
+def test_hint_with_lit_lamp_on_floor(room, player, monkeypatch, capsys):
+    add_lamp(player)
+    play(room, player, monkeypatch, ["drop lamp", "hint", "quit", "y"])
+    out = capsys.readouterr().out
+    assert "too dark" not in out
+    assert "riddle" in out
+
+
 def test_hint_after_solving(room, player, monkeypatch, capsys):
     add_lamp(player)
     play(room, player, monkeypatch, WIN + ["hint", "quit", "y"])
@@ -475,7 +483,8 @@ def test_inventory_command(room, player, monkeypatch, capsys):
 
 def test_stats_command(room, player, monkeypatch, capsys):
     add_lamp(player)
-    play(room, player, monkeypatch, ["stats", "quit", "y"])
+    # Leave with "go up" so quit's own stats output can't satisfy the assert.
+    play(room, player, monkeypatch, ["stats", "go up"])
     out = capsys.readouterr().out
     assert "Health" in out or "health" in out
 

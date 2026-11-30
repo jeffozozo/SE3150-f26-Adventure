@@ -428,10 +428,11 @@ class Room:
 
     def show_hint(self, player):
         # The hint depends on how far the player has gotten.
+        # Use is_lit() so a lit lamp on the floor counts too.
         lamp = self.get_item_from_inventory("lamp", player)
-        if lamp == None:
+        if not self.is_lit(player) and lamp == None:
             print("It's too dark to do much here. Did you pick up the lamp in the first room?")
-        elif lamp.state != "on":
+        elif not self.is_lit(player):
             print("Your lamp is off. Try: use lamp")
         elif self.door_locked:
             print("Read the tablet, then type 'guess <word>' with a five-letter answer to the riddle.")
