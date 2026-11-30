@@ -185,8 +185,15 @@ class Room:
             elif command_base in ["get", "take"]:
                 self.get(other_part, player)
 
-            elif command_base in ["drop", "put"]:
+            elif command_base == "drop":
                 self.drop(other_part, player)
+
+            # "put bread on plate" stacks the bread. Plain "put bread" drops it.
+            elif command_base == "put":
+                if other_part.endswith(" on plate"):
+                    self.stack(other_part[:-len(" on plate")], player)
+                else:
+                    self.drop(other_part, player)
 
             elif command_base == "inventory":
                 self.show_inventory(player)
@@ -465,6 +472,9 @@ class Room:
 
     # Gustav says something random.
     def talk(self, target):
+        # "talk to gustav" works the same as "talk gustav".
+        if target.startswith("to "):
+            target = target[len("to "):]
         if target not in ["gustav", "chef", "chef gustav", "ghost"]:
             print("There's no one here by that name. Just Gustav.")
             return

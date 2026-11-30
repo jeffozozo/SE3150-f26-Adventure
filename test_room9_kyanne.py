@@ -109,6 +109,18 @@ def test_stacking_keeps_the_item_in_inventory(room, player, monkeypatch):
     assert room.bread in player.inventory
 
 
+def test_put_on_plate_stacks_the_item(room, player, monkeypatch):
+    play(room, player, ["take bread", "put bread on plate"] + QUIT, monkeypatch)
+    assert room.plate.stack == ["bread"]
+    assert room.bread in player.inventory
+
+
+def test_put_without_plate_drops_the_item(room, player, monkeypatch):
+    play(room, player, ["take bread", "put bread"] + QUIT, monkeypatch)
+    assert room.bread not in player.inventory
+    assert room.bread in room.objects
+
+
 # ----- Serving -----
 
 def test_correct_sandwich_solves_the_room(room, player, monkeypatch):
@@ -192,6 +204,16 @@ def test_get_and_drop_move_items(room, player, monkeypatch):
 def test_fridge_note_and_plate_cannot_be_taken(room, player, monkeypatch):
     play(room, player, ["take fridge", "take recipe", "take plate"] + QUIT, monkeypatch)
     assert player.inventory == []
+
+
+# ----- Talking -----
+
+def test_talk_to_gustav_works(room, player, monkeypatch, capsys):
+    play(room, player, ["talk to gustav"] + QUIT, monkeypatch)
+    out = capsys.readouterr().out
+    # Gustav speaks once when you enter, and once more when you talk to him.
+    assert out.count("Gustav:") == 2
+    assert "no one here by that name" not in out
 
 
 # ----- Quit -----
