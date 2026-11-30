@@ -1,7 +1,7 @@
 import random
 from object import Object
 
-
+# pushing to main
 # The poses printed on the sign. Only these count as real attempts.
 VALID_POSES = ["star", "flamingo", "pencil", "hourglass", "snake", "squat"]
 
