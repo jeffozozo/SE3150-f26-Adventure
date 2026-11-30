@@ -1,7 +1,7 @@
 import random
 from object import Object
 
-
+# pushing to main
 # The poses printed on the sign. Only these count as real attempts.
 VALID_POSES = ["star", "flamingo", "pencil", "hourglass", "snake", "squat"]
 
@@ -80,9 +80,9 @@ class MagnifyingGlass(Object):
 
     def use(self):
         if self.state == 0:
-            print("Sherlock squints through the glass: \"This hole looks some kind of bird.\"")
+            print("Sherlock squints through the glass: \"This hole looks like some kind of bird.\"")
         elif self.state == 1:
-            print("Sherlock squints through the glass: \"This hole makes you want to check the time\"")
+            print("Sherlock squints through the glass: \"This hole makes you want to check the time.\"")
         elif self.state == 2:
             print("Sherlock squints through the glass: \"This last hole looks like an S. Hiss.\"")
         elif self.state == len(WALLS):
