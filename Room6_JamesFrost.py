@@ -1,8 +1,8 @@
 class Room:
     def __init__(self):
-        self.room_num = 3
-        self.description = "Room 3."
-        self.exits = ['down']
+        self.room_num = 6
+        self.description = "This room feels like it had a lot in it but not now."
+        self.exits = ['down', "west"]
         self.objects = []
 
     def enter(self, player):
