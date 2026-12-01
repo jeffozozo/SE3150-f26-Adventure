@@ -13,8 +13,13 @@ class OilCan(Object):
         )
 
     def use(self):
+        if self.state == "empty":
+            print("The oil can is already empty.")
+            return False
         self.state = "empty"
+        self.description = "A dented oil can. It is empty."
         print("You pour oil from the can.")
+        return True
 
 
 # Pulley bolted to the wall to lower the ladder
@@ -32,10 +37,14 @@ class Pulley(Object):
         if self.state == "rusted":
             print("The pulley is too rusted to move.")
             return False
+        if self.state == "lowered":
+            print("The pulley is already lowered.")
+            return False
+
         self.state = "lowered"
         print("The pulley turns and lowers the rope ladder!")
         return True
-
+        
 
 class Room:
     def __init__(self):
@@ -118,20 +127,25 @@ class Room:
             if target == "oil can":
                 oil_can = player.get_item("oil can") or self.find_object("oil can")
                 pulley = self.find_object("pulley")
-                if oil_can and pulley:
-                    oil_can.use()
+                if not oil_can:
+                    print("You don't have an oil can.")
+                elif pulley and pulley.state != "rusted":
+                    print("The pulley is already oiled.")
+                elif pulley and oil_can.use():
                     pulley.state = "oiled"
                     pulley.description = "A heavy iron pulley coated in fresh oil."
                     print("You oiled the rusted pulley.")
-                else:
-                    print("You don't have an oil can.")
             elif target == "pulley":
                 pulley = self.find_object("pulley")
                 if pulley and pulley.use():
                     self.ladder_lowered = True
                     player.score += 10
             else:
-                print("You can't use that here.")
+                item = player.get_item(target) or self.find_object(target)
+                if item:
+                    item.use()
+                else:
+                    print("You can't use that here.")
 
         elif verb == "inventory":
             player.show_inventory()

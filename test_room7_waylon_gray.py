@@ -1,5 +1,5 @@
 from player import Player
-from room7_waylon_gray import Room
+from Room7_waylon_gray import Room
 
 
 # Helper to create a fresh test player
@@ -37,6 +37,10 @@ def test_puzzle():
     assert player.score == 10
     assert room.handle_command("go up", player) == "up"
 
+    room.handle_command("use pulley", player)
+    assert player.score == 10
+
+
 
 # Check picking up and dropping items
 def test_items():
@@ -64,6 +68,11 @@ def test_commands(capsys):
     assert "Commands:" in capsys.readouterr().out
     room.handle_command("hint", player)
     assert "pulley" in capsys.readouterr().out.lower()
+    room.handle_command("look pulley", player)
+    assert "pulley" in capsys.readouterr().out.lower()
+    room.handle_command("?", player)
+    assert "Commands:" in capsys.readouterr().out
+    
 
 
 # Check quit confirmation
